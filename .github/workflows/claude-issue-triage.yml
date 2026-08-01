@@ -1,0 +1,45 @@
+name: Claude Issue Triage
+
+on:
+  issues:
+    types: [opened, edited]
+
+jobs:
+  triage:
+    # Evita que Claude se dispare a sí mismo al editar el issue (loop)
+    if: github.actor != 'claude[bot]' && github.event.issue.pull_request == null
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Issue Triage
+        id: claude-triage
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Analiza el issue #${{ github.event.issue.number }} de este repositorio
+            (Tetris en JS vanilla, ver CLAUDE.md para la arquitectura de game.js).
+
+            1. Clasifica el issue (bug, enhancement, documentation, question, duplicate, invalid, wontfix)
+               y aplica los labels correspondientes con `gh issue edit ${{ github.event.issue.number }} --add-label "..."`.
+               Usa los labels existentes del repo cuando encajen; si el problema es específico de un área
+               (rendering, controles, scoring, colisiones, rotación/wall-kicks), crea y aplica un label
+               descriptivo adicional con `gh label create` si no existe ya.
+            2. Publica UN comentario en el issue (`gh issue comment ${{ github.event.issue.number }}`) con:
+               - Diagnóstico general: causa probable del problema o alcance de la petición.
+               - Área(s) de `game.js` involucradas (según CLAUDE.md: board state, pieces, collision,
+                 wall kicks, game loop, locking/scoring, ghost piece, rendering).
+               - Sugerencia de enfoque para la solución (sin implementar código todavía).
+            3. No hagas más cambios en el repo (no edites archivos, no crees PRs).
+
+          claude_args: |
+            --max-turns 6
+            --allowed-tools "Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh issue view:*),Bash(gh label create:*),Bash(gh label list:*)"
