@@ -39,8 +39,27 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const themeToggleInput = document.getElementById('theme-toggle-input');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+
+const THEME_STORAGE_KEY = 'tetris-theme';
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  themeToggleInput.checked = theme === 'light';
+  localStorage.setItem(THEME_STORAGE_KEY, theme);
+}
+
+function gridLineColor() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--grid-line').trim();
+}
+
+themeToggleInput.addEventListener('change', () => {
+  applyTheme(themeToggleInput.checked ? 'light' : 'dark');
+});
+
+applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -169,7 +188,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = gridLineColor();
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
