@@ -25,21 +25,19 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            Analiza el issue #${{ github.event.issue.number }} de este repositorio
-            (Tetris en JS vanilla, ver CLAUDE.md para la arquitectura de game.js).
+            Issue #${{ github.event.issue.number }} en este repo (Tetris JS vanilla,
+            ver CLAUDE.md para arquitectura de game.js). Trabaja en el mínimo de pasos:
 
-            1. Clasifica el issue (bug, enhancement, documentation, question, duplicate, invalid, wontfix)
-               y aplica los labels correspondientes con `gh issue edit ${{ github.event.issue.number }} --add-label "..."`.
-               Usa los labels existentes del repo cuando encajen; si el problema es específico de un área
-               (rendering, controles, scoring, colisiones, rotación/wall-kicks), crea y aplica un label
-               descriptivo adicional con `gh label create` si no existe ya.
-            2. Publica UN comentario en el issue (`gh issue comment ${{ github.event.issue.number }}`) con:
-               - Diagnóstico general: causa probable del problema o alcance de la petición.
-               - Área(s) de `game.js` involucradas (según CLAUDE.md: board state, pieces, collision,
-                 wall kicks, game loop, locking/scoring, ghost piece, rendering).
-               - Sugerencia de enfoque para la solución (sin implementar código todavía).
-            3. No hagas más cambios en el repo (no edites archivos, no crees PRs).
+            1. `gh issue view` una vez para leerlo, y `gh label list` una vez para ver labels existentes.
+            2. Clasifícalo (bug, enhancement, documentation, question, duplicate, invalid, wontfix) y
+               aplica labels en una sola llamada `gh issue edit ${{ github.event.issue.number }} --add-label "..."`.
+               Reutiliza labels existentes; solo si el área es específica (rendering, controles, scoring,
+               colisiones, rotación/wall-kicks) crea con `gh label create` un label adicional descriptivo.
+            3. Publica UN comentario (`gh issue comment ${{ github.event.issue.number }}`) con: diagnóstico
+               probable, área(s) de `game.js` afectadas (board state, pieces, collision, wall kicks, game
+               loop, locking/scoring, ghost piece, rendering), y enfoque sugerido — sin implementar código.
+            4. No hagas más cambios en el repo (no edites archivos, no crees PRs).
 
           claude_args: |
-            --max-turns 6
+            --max-turns 10
             --allowed-tools "Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh issue view:*),Bash(gh label create:*),Bash(gh label list:*)"
