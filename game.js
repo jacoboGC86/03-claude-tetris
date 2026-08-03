@@ -14,6 +14,7 @@ const COLORS = [
   '#64b5f6', // J - light blue
   '#ffb74d', // L - orange
   '#ff5252', // Bomb (rare)
+  '#7c4dff', // Gravity power-up (timed)
 ];
 
 const PIECES = [
@@ -26,10 +27,13 @@ const PIECES = [
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
   [[8]],                                       // Bomb (rare)
+  [[9]],                                       // Gravity power-up (timed)
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 const SPECIAL_PIECE_CHANCE = 0.08;
+const GRAVITY_TYPE = 9;
+const GRAVITY_INTERVAL = 20000;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -44,7 +48,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggleInput = document.getElementById('theme-toggle-input');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, gravityAccum, gravityQueued;
 
 const THEME_STORAGE_KEY = 'tetris-theme';
 
@@ -72,6 +76,11 @@ function randomPiece() {
   const type = Math.random() < SPECIAL_PIECE_CHANCE ? 8 : Math.floor(Math.random() * 7) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function createGravityPiece() {
+  const shape = PIECES[GRAVITY_TYPE].map(row => [...row]);
+  return { type: GRAVITY_TYPE, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
 
 function collide(shape, ox, oy) {
@@ -125,6 +134,18 @@ function explode(cx, cy) {
   }
 }
 
+function compactGaps() {
+  for (let c = 0; c < COLS; c++) {
+    const values = [];
+    for (let r = 0; r < ROWS; r++) {
+      if (board[r][c]) values.push(board[r][c]);
+    }
+    for (let r = ROWS - 1; r >= 0; r--) {
+      board[r][c] = values.length ? values.pop() : 0;
+    }
+  }
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -170,6 +191,8 @@ function softDrop() {
 function lockPiece() {
   if (current.type === 8) {
     explode(current.x, current.y);
+  } else if (current.type === GRAVITY_TYPE) {
+    compactGaps();
   } else {
     merge();
   }
@@ -180,6 +203,7 @@ function lockPiece() {
 function spawn() {
   current = next;
   next = randomPiece();
+  gravityQueued = false;
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -221,7 +245,7 @@ function drawGrid() {
   }
 }
 
-function draw() {
+function draw(ts) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
@@ -237,10 +261,13 @@ function draw() {
       if (current.shape[r][c])
         drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
 
-  // current piece
+  // current piece (blinks while it's the Gravity power-up)
+  const currentAlpha = current.type === GRAVITY_TYPE
+    ? 0.3 + 0.7 * Math.abs(Math.sin((ts ?? 0) / 150))
+    : 1;
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
-      drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+      drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK, currentAlpha);
 }
 
 function drawNext() {
@@ -289,7 +316,16 @@ function loop(ts) {
       if (gameOver) return;
     }
   }
-  draw();
+  if (!gravityQueued) {
+    gravityAccum += dt;
+    if (gravityAccum >= GRAVITY_INTERVAL) {
+      gravityAccum = 0;
+      gravityQueued = true;
+      next = createGravityPiece();
+      drawNext();
+    }
+  }
+  draw(ts);
   animId = requestAnimationFrame(loop);
 }
 
@@ -302,6 +338,8 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  gravityAccum = 0;
+  gravityQueued = false;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
