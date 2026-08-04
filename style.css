@@ -80,6 +80,29 @@ body {
   color: var(--title-color);
 }
 
+/* ---- Skin select ---- */
+.skin-select-label {
+  display: inline-block;
+  cursor: pointer;
+}
+
+#skin-select {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  color: var(--kbd-color);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+#skin-select:hover {
+  border-color: var(--value-color);
+}
+
 /* ---- Theme toggle ---- */
 .theme-toggle {
   position: relative;
